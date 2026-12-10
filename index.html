@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="One Piece">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>One Piece Koleksiyonum</title>
+<style>
+:root{--bg:#0f1218;--panel:#181d27;--panel2:#1f2532;--line:#2a3142;--tx:#e8ebf2;--mut:#8b93a7;
+--ok:#2fbf71;--warn:#f0b429;--bad:#e5534b;--acc:#4f8cff;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:rgba(15,18,24,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+padding-top:env(safe-area-inset-top)}
+.bar{max-width:1200px;margin:auto;padding:10px 14px;display:flex;gap:8px;align-items:center}
+h1{font-size:17px;margin:0;flex:1;min-width:0}
+h1 small{display:block;color:var(--mut);font-weight:400;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:42px;
+font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active{filter:brightness(1.3)}button:disabled{opacity:.6}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+main{max-width:1200px;margin:auto;padding:14px}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.panel h3{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.big{font-size:26px;font-weight:700}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.progress{height:12px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--ok),#7be3a6);transition:width .4s}
+.ann{border-color:var(--warn);background:#2a2412}.ann a{color:var(--warn)}
+.warnbox{background:#35290c;border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+input[type=date],input[type=text],input[type=search]{background:var(--panel2);color:var(--tx);border:1px solid var(--line);
+border-radius:12px;padding:10px;min-height:42px;font:inherit;font-size:16px;min-width:0;color-scheme:dark}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border-radius:99px;padding:8px 14px;font-size:14px;white-space:nowrap;flex:none;min-height:40px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.star{border-color:var(--ok)}.chip.star.on{background:var(--ok);border-color:var(--ok);color:#06210f}
+.chip b{opacity:.8;margin-left:4px}
+.tools{display:flex;gap:8px;margin-bottom:12px}.tools input{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.card.var{border-color:var(--ok)}.card.yolda{border-color:var(--warn)}
+.cover{aspect-ratio:2/3;background:var(--panel2);position:relative;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:34px;font-weight:700}
+.cover img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.no{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.72);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700;z-index:2;color:var(--tx)}
+.body{padding:9px;display:flex;flex-direction:column;gap:7px;flex:1}
+.title{font-weight:600;font-size:14px}
+.price{color:var(--mut);font-size:13px}.price s{opacity:.7;margin-left:4px}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;width:max-content;max-width:100%}
+.badge.ok{background:#12301f;color:var(--ok)}.badge.bad{background:#35171a;color:#ff7b73}
+.badge.warn{background:#35290c;color:var(--warn)}.badge.mut{background:var(--panel2);color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:auto}
+.seg button{padding:8px 2px;font-size:12px;border-radius:10px;min-height:44px;line-height:1.15}
+.seg button.on[data-d=var]{background:var(--ok);border-color:var(--ok);color:#06210f;font-weight:700}
+.seg button.on[data-d=yolda]{background:var(--warn);border-color:var(--warn);color:#2b2000;font-weight:700}
+.seg button.on[data-d=eksik]{background:#4a2428;border-color:var(--bad);color:#ffb3ae;font-weight:700}
+.site{font-size:13px;padding:8px;min-height:40px}
+.list{display:flex;flex-direction:column;gap:8px}
+.list .card{flex-direction:row;align-items:stretch}
+.list .cover{width:60px;aspect-ratio:auto;flex:none;font-size:16px}
+.list .no{display:none}
+.list .body{flex:1;min-width:0}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#222a3a;border:1px solid var(--line);
+padding:10px 18px;border-radius:12px;max-width:92vw;z-index:20;display:none}
+.toast.err{border-color:var(--bad)}
+.spin{width:14px;height:14px;border:2px solid #fff5;border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.menu{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:none;align-items:flex-end}
+.menu>div{background:var(--panel);width:100%;max-width:520px;margin:auto auto 0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.menu button,.menu a{width:100%}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>🏴‍☠️ One Piece<small id="sonTarama">Yükleniyor…</small></h1>
+  <button class="primary" id="btnYenile" aria-label="Yenile">🔄 Yenile</button>
+  <button id="btnMenu" aria-label="Menü">⋯</button>
+</div></header>
+
+<main>
+  <div id="uyari"></div>
+  <section class="dash">
+    <div class="panel"><h3>En Son Çıkan Cilt</h3><div id="sonCilt"></div></div>
+    <div class="panel" id="duyuruPanel"><h3>Yeni Cilt Duyurusu</h3><div id="duyuru"></div></div>
+    <div class="panel"><h3>Koleksiyon İlerlemesi</h3><div id="ilerleme"></div></div>
+    <div class="panel"><h3>Gelecek Cilt (Manuel)</h3><div id="geriSayim"></div>
+      <div class="row"><input type="date" id="hTarih"><input type="text" id="hNot" placeholder="Not (ör. 63. cilt)" maxlength="200" style="flex:1;min-width:120px">
+      <button id="hKaydet">Kaydet</button><button id="hSil" aria-label="Temizle">✕</button></div></div>
+  </section>
+
+  <div class="chips" id="filtreler"></div>
+  <div class="tools"><input type="search" id="ara" placeholder="Cilt no ara…" inputmode="numeric">
+    <button id="gGrid" aria-label="Kart görünümü">▦</button><button id="gList" aria-label="Liste görünümü">☰</button></div>
+  <div id="icerik"></div>
+</main>
+
+<div class="menu" id="menu"><div>
+  <button id="btnDisa">⬇ Koleksiyonu Yedekle (Dışa Aktar)</button>
+  <button id="btnIce">⬆ Yedekten Geri Yükle (İçe Aktar)</button>
+  <a class="btn" id="btnTaraGit" target="_blank" rel="noopener" style="display:none">⚙ Taramayı şimdi başlat (GitHub)</a>
+  <div class="sub" id="yedekBilgi"></div>
+  <button id="btnKapat">Kapat</button>
+  <input type="file" id="dosya" accept="application/json,.json" hidden>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STOK={var:['Stokta Var','ok'],tukendi:['Tükendi','bad'],yok:['Sitede Bulunamadı','mut'],bilinmiyor:['Stok Belirsiz','mut'],yakinda:['Yakında / Ön Sipariş','warn']};
+const para=v=>v==null?'—':Number(v).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+
+// ---------- Kalıcı veri (bu telefonda, tarayıcı hafızasında) ----------
+const K={kol:'op_koleksiyon_v1',hat:'op_hatirlatma_v1',yedek:'op_son_yedek_v1',gor:'op_gorunum'};
+function oku(k,v){try{const x=localStorage.getItem(k);return x?JSON.parse(x):v}catch(_){return v}}
+function yaz(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){toast('Kaydedilemedi: tarayıcı hafızası dolu/kapalı.',1);return false}}
+let kol=oku(K.kol,{}), hat=oku(K.hat,{tarih:'',not:''}), D={uretildi:null,baslangic:null,mod:null,ciltler:[]};
+let filtre='tumu',gorunum=localStorage.getItem(K.gor)||'grid',ara='';
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast'+(err?' err':'');t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',err?8000:3200)}
+
+async function veriYukle(){
+  const r=await fetch('stok.json?_='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('stok.json okunamadı ('+r.status+')');
+  D=await r.json();
+}
+
+// ---------- Birleştirilmiş görünüm ----------
+function birlestir(){
+  const site={};D.ciltler.forEach(c=>site[c.no]=c);
+  const yayinda=D.ciltler.filter(c=>!c.yakinda&&c.stok!=='yok').map(c=>c.no);
+  const son=yayinda.length?Math.max(...yayinda):0;
+  const sahip=Object.keys(kol).map(Number);
+  const mx=Math.max(son,...sahip,0);
+  const L=[];
+  for(let n=1;n<=mx;n++){const c=site[n]||{};
+    L.push({no:n,ad:c.ad||`One Piece ${n}. Cilt`,fiyat:c.fiyat??null,liste_fiyati:c.liste_fiyati??null,stok:c.stok||'yok',
+      kaynak:c.stok_kaynagi,url:c.url||null,gorsel:c.gorsel||null,durum:kol[n]||'eksik'})}
+  return {L,son:site[son]||null,yakinda:D.ciltler.filter(c=>c.yakinda&&c.stok!=='yok')};
+}
+const FILTRELER=[
+ ['tumu','Tümü',c=>true],
+ ['satinal','⭐ Stokta, Bende Yok',c=>c.stok==='var'&&c.durum!=='var'],
+ ['var','Bende Olanlar',c=>c.durum==='var'],
+ ['eksik','Eksik Olanlar',c=>c.durum==='eksik'],
+ ['yolda','Yolda',c=>c.durum==='yolda'],
+ ['tukendi','Tükendi Olanlar',c=>c.stok==='tukendi'||c.stok==='yok']];
+
+function ciz(){
+  const {L,son,yakinda}=birlestir();window._L=L;
+  const bende=L.filter(c=>c.durum==='var').length,yolda=L.filter(c=>c.durum==='yolda').length,tot=L.length;
+  // üst bilgi + eski veri uyarısı
+  let ust='Henüz tarama yapılmadı',uy='';
+  if(D.uretildi){const t=new Date(D.uretildi),saat=(Date.now()-t)/36e5;
+    ust='Son güncelleme: '+t.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    if(saat>30)uy=`⚠ Stok verisi ${Math.floor(saat/24)>0?Math.floor(saat/24)+' günden':Math.floor(saat)+' saatten'} eski. GitHub’daki otomatik tarama çalışmıyor olabilir (Menü → Taramayı şimdi başlat).`}
+  else uy='Henüz stok verisi yok. GitHub’da “Stokları Tara” iş akışını bir kez çalıştırın (kurulum rehberi, 5. adım).';
+  $('#sonTarama').textContent=ust;$('#uyari').innerHTML=uy?`<div class="warnbox">${uy}</div>`:'';
+  // en son cilt
+  $('#sonCilt').innerHTML=son?`<div class="big">${son.no}. Cilt</div><div class="sub">${para(son.fiyat)} · <span class="badge ${STOK[son.stok]?.[1]||'mut'}">${STOK[son.stok]?.[0]||son.stok}</span><br>Sitede ilk tespit: ${e(son.ilk_gorulme?new Date(son.ilk_gorulme).toLocaleDateString('tr-TR'):'-')}</div>
+    <div class="row"><a class="btn site" target="_blank" rel="noopener" href="${e(son.url)}">Sitede Gör ↗</a></div>`:'<div class="sub">Veri yok.</div>';
+  // duyuru: yakında + son 14 günde ilk kez görünenler (ilk taramadan sonra)
+  const yeni=D.ciltler.filter(c=>D.baslangic&&c.ilk_gorulme>D.baslangic&&(Date.now()-new Date(c.ilk_gorulme))<14*864e5&&!c.yakinda&&c.stok!=='yok');
+  let dh='';
+  yakinda.forEach(y=>dh+=`<div class="big">${y.no}. Cilt</div><div class="sub">Sitede “Yakında / Ön Sipariş” görünüyor. <a target="_blank" rel="noopener" href="${e(y.url)}">Sitede gör ↗</a></div>`);
+  if(yeni.length)dh+=`<div class="sub" style="margin-top:6px">🆕 Sitede yeni görünen: <b>${yeni.map(c=>c.no+'. cilt').join(', ')}</b></div>`;
+  $('#duyuruPanel').classList.toggle('ann',!!dh);
+  $('#duyuru').innerHTML=dh||'<div class="sub">Sitede “Yakında / Ön Sipariş” cilt görünmüyor.</div>';
+  // geri sayım
+  let gs='<div class="sub">Tarih girilmedi.</div>';
+  if(hat.tarih){const gun=Math.round((new Date(hat.tarih+'T00:00:00')-new Date(new Date().toDateString()))/864e5);
+    const m=gun>1?`${gun} gün kaldı`:gun===1?'Yarın çıkıyor!':gun===0?'Bugün çıkıyor! 🎉':`${-gun} gün önce çıktı`;
+    gs=`<div class="big" style="${gun>=0&&gun<=7?'color:var(--warn)':''}">${m}</div><div class="sub">${new Date(hat.tarih+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}${hat.not?' · '+e(hat.not):''}</div>`;
+    if(gun>=0&&gun<=7)gs+='<div class="sub" style="color:var(--warn)">⏰ Çıkış yaklaşıyor — stokları yenilemeyi unutmayın.</div>';
+    $('#hTarih').value=hat.tarih;$('#hNot').value=hat.not||''}
+  $('#geriSayim').innerHTML=gs;
+  const yz=tot?Math.round(bende*100/tot):0;
+  $('#ilerleme').innerHTML=`<div class="big">%${yz}</div><div class="progress"><div style="width:${yz}%"></div></div>
+   <div class="sub">Toplam ${tot} ciltten <b>${bende}</b> tanesi sende${yolda?` · ${yolda} yolda`:''}</div>`;
+  $('#filtreler').innerHTML=FILTRELER.map(([k,ad,f])=>`<button class="chip ${k==='satinal'?'star':''} ${filtre===k?'on':''}" data-f="${k}">${ad}<b>${L.filter(f).length}</b></button>`).join('');
+  $('#gGrid').style.borderColor=gorunum==='grid'?'var(--acc)':'';$('#gList').style.borderColor=gorunum==='list'?'var(--acc)':'';
+  liste();
+}
+function liste(){
+  const L=window._L,f=FILTRELER.find(x=>x[0]===filtre)[2];
+  const X=L.filter(f).filter(c=>!ara||String(c.no).includes(ara));
+  const ic=$('#icerik');
+  if(!L.length){ic.className='';ic.innerHTML='<div class="empty">Henüz cilt verisi yok.<br>GitHub taraması çalışınca burada görünecek; sonra <b>🔄 Yenile</b>’ye basın.</div>';return}
+  if(!X.length){ic.className='';ic.innerHTML='<div class="empty">Bu filtrede cilt yok.</div>';return}
+  ic.className=gorunum==='list'?'list':'grid';
+  ic.innerHTML=X.map(c=>{
+    const [st,sk]=STOK[c.stok]||['?','mut'];
+    const fy=c.fiyat!=null?`<div class="price">${para(c.fiyat)}${c.liste_fiyati?`<s>${para(c.liste_fiyati)}</s>`:''}</div>`:'';
+    const b=(d,t)=>`<button data-d="${d}" data-no="${c.no}" class="${c.durum===d?'on':''}">${t}</button>`;
+    return `<div class="card ${c.durum}"><div class="cover"><span class="no">${c.no}</span>${c.gorsel?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(c.gorsel)}" alt="" onerror="this.remove()">`:''}${c.no}</div>
+     <div class="body"><div class="title">${e(c.ad)}</div>${fy}<span class="badge ${sk}">${st}</span>
+     <div class="seg">${b('var','Bende Var')}${b('yolda','Yolda')}${b('eksik','Eksik')}</div>
+     ${c.url?`<a class="btn site" target="_blank" rel="noopener" href="${e(c.url)}">Sitede Gör ↗</a>`:''}</div></div>`}).join('');
+}
+
+// ---------- Olaylar ----------
+$('#filtreler').onclick=ev=>{const b=ev.target.closest('[data-f]');if(b){filtre=b.dataset.f;ciz()}};
+$('#icerik').onclick=ev=>{const b=ev.target.closest('[data-d]');if(!b)return;
+  const no=+b.dataset.no,d=b.dataset.d;if((kol[no]||'eksik')===d)return;
+  if(d==='eksik')delete kol[no];else kol[no]=d;yaz(K.kol,kol);ciz()};
+$('#ara').oninput=ev=>{ara=ev.target.value.trim();liste()};
+$('#gGrid').onclick=()=>{gorunum='grid';localStorage.setItem(K.gor,gorunum);ciz()};
+$('#gList').onclick=()=>{gorunum='list';localStorage.setItem(K.gor,gorunum);ciz()};
+$('#btnYenile').onclick=async()=>{const b=$('#btnYenile');b.disabled=true;b.innerHTML='<span class="spin"></span>';
+  try{await veriYukle();ciz();toast('Veri yenilendi.')}catch(er){toast(er.message,1)}finally{b.disabled=false;b.textContent='🔄 Yenile'}};
+$('#hKaydet').onclick=()=>{hat={tarih:$('#hTarih').value,not:$('#hNot').value.trim()};yaz(K.hat,hat);ciz();toast('Kaydedildi.')};
+$('#hSil').onclick=()=>{hat={tarih:'',not:''};$('#hTarih').value='';$('#hNot').value='';yaz(K.hat,hat);ciz()};
+
+// menü
+function yedekBilgi(){const t=oku(K.yedek,null);$('#yedekBilgi').textContent=t?'Son yedek: '+new Date(t).toLocaleDateString('tr-TR')+'. Telefon değiştirirseniz/tarayıcı verisi silinirse yedeğiniz bu dosyadır.':'Henüz yedek almadınız. Ara sıra yedek almanız önerilir.'}
+$('#btnMenu').onclick=()=>{yedekBilgi();$('#menu').style.display='flex'};
+$('#btnKapat').onclick=()=>$('#menu').style.display='none';
+$('#menu').onclick=ev=>{if(ev.target.id==='menu')$('#menu').style.display='none'};
+$('#btnDisa').onclick=()=>{
+  const veri={surum:1,tarih:new Date().toISOString(),koleksiyon:kol,hatirlatma:hat};
+  const blob=new Blob([JSON.stringify(veri,null,2)],{type:'application/json'});
+  const ad='one-piece-koleksiyon-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([blob],ad,{type:'application/json'});
+  const bitti=()=>{yaz(K.yedek,new Date().toISOString());yedekBilgi()};
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:ad}).then(bitti).catch(()=>{})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=ad;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);bitti()}};
+$('#btnIce').onclick=()=>$('#dosya').click();
+$('#dosya').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||typeof j.koleksiyon!=='object')throw new Error('Geçerli bir yedek dosyası değil.');
+    let n=0;for(const [k,d] of Object.entries(j.koleksiyon)){const no=parseInt(k);if(no>=1&&['var','yolda','eksik'].includes(d)){if(d==='eksik')delete kol[no];else kol[no]=d;n++}}
+    yaz(K.kol,kol);if(j.hatirlatma&&j.hatirlatma.tarih){hat={tarih:String(j.hatirlatma.tarih),not:String(j.hatirlatma.not||'')};yaz(K.hat,hat)}
+    ciz();$('#menu').style.display='none';toast(n+' cilt kaydı geri yüklendi.')}
+  catch(er){toast('İçe aktarılamadı: '+er.message,1)}ev.target.value=''};
+
+// GitHub Pages adresinden depo bağlantısı: kullanici.github.io/depo/
+(()=>{const m=location.hostname.match(/^(.+)\.github\.io$/),p=location.pathname.split('/')[1];
+  if(m&&p){const a=$('#btnTaraGit');a.href=`https://github.com/${m[1]}/${p}/actions/workflows/tara.yml`;a.style.display='inline-flex'}})();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ciz();
+veriYukle().then(ciz).catch(er=>{toast('Stok verisi alınamadı: '+er.message,1)});
+</script>
+</body>
+</html>
