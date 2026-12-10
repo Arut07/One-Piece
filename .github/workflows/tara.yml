@@ -25,6 +25,6 @@ jobs:
         run: |
           git config user.name "stok-botu"
           git config user.email "stok-botu@users.noreply.github.com"
-          git add stok.json
+          git add stok.json gecmis.json
           git commit -m "Stok güncellendi" || echo "Değişiklik yok"
           git push
