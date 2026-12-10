@@ -1,11 +1,16 @@
 """Gerekli Şeyler One Piece Türkçe cilt tarayıcısı (GitHub Actions'ta otomatik çalışır).
 
-Çıktı: stok.json  (telefondaki uygulama bu dosyayı okur)
+Çıktılar:
+  stok.json   -> her cildin güncel durumu + künye bilgileri + yayınevi tanıtım yazısı
+  gecmis.json -> her cildin stok/fiyat geçmişi (yalnızca DEĞİŞİKLİK olunca satır eklenir, en fazla 2 yıl)
 Kullanım:  python tara.py            (normal)
            python tara.py --tarayici (gerçek tarayıcı/Playwright ile zorla)
 """
+import datetime
 import json
+import os
 import re
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, urljoin
@@ -16,7 +21,8 @@ from bs4 import BeautifulSoup
 BASE = "https://www.gerekliseyler.com.tr"
 ARAMA = "one piece"
 MAX_SAYFA = 25
-EK_DENEME = 3  # en yüksek bulunan cildin üstünde kaç numara daha denensin (yakında/ön sipariş için)
+EK_DENEME = 3          # en yüksek bulunan cildin üstünde kaç numara daha denensin (yakında/ön sipariş için)
+GECMIS_GUN = 730       # geçmişte tutulacak süre (2 yıl)
 
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -26,18 +32,32 @@ HEADERS = {
 }
 
 CILT_RE = re.compile(r"one\s*piece\s*(\d+)\s*\.?\s*cilt", re.I)
-SLUG_CILT_RE = re.compile(r"^one-piece-(\d+)-cilt", re.I)
 URUN_RE = re.compile(r"/urun/([^/?#\"']+)")
 FIYAT_RE = re.compile(r"(\d{1,3}(?:\.\d{3})*,\d{2})\s*TL")
 YAKINDA_KELIMELER = ("yakında", "yakinda", "ön sipariş", "on siparis", "ön satış", "önsipariş")
+# Ürün sayfasında / kartta görünen düğme yazıları (satırın TAMAMI bu olmalı; yorumlarla karışmasın diye)
+UI_TUKENDI = {"gelince haber ver", "tükendi", "tukendi", "stokta yok", "stokta bulunmamaktadır"}
+UI_VAR = {"sepete ekle", "hemen al"}
+UI_YAKINDA = {"ön sipariş", "ön sipariş ver", "önsipariş", "yakında", "çok yakında"}
 
 
 class TaramaHatasi(Exception):
-    """Kullanıcıya olduğu gibi gösterilecek, anlaşılır hata."""
+    """Anlaşılır hata mesajı (GitHub Actions günlüğünde görünür)."""
 
 
 class _Engel(Exception):
     pass
+
+
+def slug_no(slug):
+    """one-piece-43 / one-piece-43-cilt / one-piece-43-cilt-2  ->  43"""
+    m = re.match(r"^one-piece-(\d+)(?:-cilt.*)?$", slug, re.I)
+    return int(m.group(1)) if m else None
+
+
+def baslik_no(baslik):
+    m = CILT_RE.search(baslik or "")
+    return int(m.group(1)) if m else None
 
 
 def _engel_mi(metin):
@@ -64,8 +84,7 @@ class Getirici:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError:
-            raise TaramaHatasi(
-                "Site doğrudan isteği engelledi; gerçek tarayıcı modu için playwright gerekli.")
+            raise TaramaHatasi("Site doğrudan isteği engelledi; gerçek tarayıcı modu için playwright gerekli.")
         self._pw = sync_playwright().start()
         try:
             self._browser = self._pw.chromium.launch(headless=True)
@@ -89,7 +108,7 @@ class Getirici:
             except _Engel:
                 self._pw_baslat()
             except requests.RequestException as e:
-                raise TaramaHatasi(f"Siteye ulaşılamadı (internet bağlantınızı kontrol edin): {e}")
+                raise TaramaHatasi(f"Siteye ulaşılamadı: {e}")
         sayfa = self._ctx.new_page()
         try:
             yanit = sayfa.goto(url, wait_until="domcontentloaded", timeout=45000)
@@ -113,7 +132,7 @@ class Getirici:
 
 
 def kartlari_bul(soup):
-    """Liste sayfasındaki her ürün kartını (kapsayıcı elemanı) bulup alanlarını çıkarır."""
+    """Liste sayfasındaki her ürün kartını bulup alanlarını çıkarır."""
     linkler = {}
     for a in soup.find_all("a", href=True):
         m = URUN_RE.search(a["href"])
@@ -123,7 +142,6 @@ def kartlari_bul(soup):
     kartlar = []
     for slug, aler in linkler.items():
         kap = aler[0]
-        # Kartın kapsayıcısı: yalnızca bu ürüne link veren en geniş ata eleman
         while kap.parent is not None and kap.parent.name not in ("body", "html", "[document]"):
             ust = kap.parent
             slugs = {URUN_RE.search(x["href"]).group(1) for x in ust.find_all("a", href=True) if URUN_RE.search(x["href"])}
@@ -146,12 +164,10 @@ def kartlari_bul(soup):
         if not baslik and img is not None:
             baslik = (img.get("alt") or "").strip()
 
-        m = CILT_RE.search(baslik) or None
-        no = int(m.group(1)) if m else None
+        no = baslik_no(baslik) or slug_no(slug)
         if no is None:
-            ms = SLUG_CILT_RE.match(slug)
-            no = int(ms.group(1)) if ms else None
-        if no is None:
+            continue
+        if "one piece" not in baslik.casefold() and slug_no(slug) is None:
             continue
 
         gorsel = None
@@ -164,8 +180,9 @@ def kartlari_bul(soup):
 
         metin = kap.get_text(" ", strip=True)
         kucuk = metin.casefold()
-        fiyatlar = [_fiyat(x) for x in FIYAT_RE.findall(metin)]
-        if "tükendi" in kucuk or "tukendi" in kucuk or "stokta yok" in kucuk:
+        metin_t = re.sub(r"[\d.,]+\s*TL\s*den başlayan taksitlerle!*", "", metin, flags=re.I)
+        fiyatlar = [_fiyat(x) for x in FIYAT_RE.findall(metin_t)]
+        if any(k in kucuk for k in ("tükendi", "tukendi", "stokta yok", "gelince haber")):
             stok_kart = "tukendi"
         elif "sepete ekle" in kucuk:
             stok_kart = "var"
@@ -182,9 +199,11 @@ def kartlari_bul(soup):
 
 
 def detay_oku(html):
-    """Ürün sayfasından başlık, kapak, fiyat ve (en güvenilir) stok bilgisini çıkarır."""
+    """Ürün sayfasından başlık, kapak, fiyat, stok ve künye bilgilerini çıkarır."""
     soup = BeautifulSoup(html, "html.parser")
-    d = {"baslik": None, "gorsel": None, "fiyat": None, "stok": None, "kaynak": None}
+    d = {"baslik": None, "gorsel": None, "fiyat": None, "liste_fiyati": None, "stok": None, "kaynak": None,
+         "ui": None, "isbn": None, "sayfa": None, "boyut": None, "kagit": None, "kapak_turu": None,
+         "aciklama": None}
     h1 = soup.find("h1")
     if h1:
         d["baslik"] = h1.get_text(" ", strip=True)
@@ -192,42 +211,83 @@ def detay_oku(html):
     if og and og.get("content"):
         d["gorsel"] = urljoin(BASE, og["content"])
 
+    satirlar = [s.strip() for s in soup.get_text("\n", strip=True).split("\n") if s.strip()]
+    kes = next((i for i, s in enumerate(satirlar) if s.casefold().startswith("benzer ürünler")), None)
+    ana = satirlar[:kes] if kes else satirlar
+
+    # 1) Sayfada görünen düğmeler (en güvenilir sinyal)
+    kucukler = [s.casefold() for s in ana]
+    if any(k in UI_TUKENDI for k in kucukler):
+        d["ui"] = "tukendi"
+    elif any(k in UI_YAKINDA for k in kucukler):
+        d["ui"] = "yakinda"
+    elif any(k in UI_VAR for k in kucukler):
+        d["ui"] = "var"
+
+    # 2) schema.org stok bilgisi (yedek)
     m = re.search(r"schema\.org/(InStock|OutOfStock|SoldOut|Discontinued|PreOrder|PreSale|BackOrder|LimitedAvailability)",
                   html, re.I)
     if m:
         a = m.group(1).lower()
-        if a in ("instock", "limitedavailability", "backorder"):
-            d["stok"] = "var"
-        elif a in ("preorder", "presale"):
-            d["stok"] = "yakinda"
-        else:
-            d["stok"] = "tukendi"
+        d["stok"] = ("var" if a in ("instock", "limitedavailability", "backorder")
+                     else "yakinda" if a in ("preorder", "presale") else "tukendi")
         d["kaynak"] = "urun-sayfasi-schema"
 
-    fm = soup.find("meta", attrs={"itemprop": "price"})
-    adaylar = [fm.get("content")] if fm and fm.get("content") else []
-    pm = re.search(r'"price"\s*:\s*"?([\d.]+)"?', html)
-    if pm:
-        adaylar.append(pm.group(1))
-    for a in adaylar:
-        try:
-            v = float(a)
-            if 5 < v < 5000:
-                d["fiyat"] = v
-                break
-        except ValueError:
-            pass
+    # Fiyat: başlıktan "Ürün Bilgisi" sekmesine kadar olan satırlardaki TL değerleri (taksit satırı hariç)
+    bas = 0
+    if h1:
+        ht = h1.get_text(" ", strip=True)
+        bas = next((i for i, s in enumerate(ana) if s == ht), 0)
+    bitis = next((i for i, s in enumerate(ana) if i > bas and s.casefold() == "ürün bilgisi"), len(ana))
+    fiyatlar = []
+    for s in ana[bas:bitis]:
+        if "taksit" in s.casefold():
+            continue
+        fiyatlar += [_fiyat(x) for x in FIYAT_RE.findall(s)]
+    fiyatlar = [f for f in fiyatlar if 5 < f < 5000]
+    if fiyatlar:
+        d["fiyat"] = min(fiyatlar)
+        d["liste_fiyati"] = max(fiyatlar) if len(set(fiyatlar)) > 1 else None
+    else:
+        fm = soup.find("meta", attrs={"itemprop": "price"})
+        adaylar = [fm.get("content")] if fm and fm.get("content") else []
+        pm = re.search(r'"price"\s*:\s*"?([\d.]+)"?', html)
+        if pm:
+            adaylar.append(pm.group(1))
+        for a in adaylar:
+            try:
+                v = float(a)
+                if 5 < v < 5000:
+                    d["fiyat"] = v
+                    break
+            except ValueError:
+                pass
 
-    # Schema yoksa son çare: "Benzer Ürünler" bölümünden önceki metne bak
-    d["metin_sinyali"] = None
-    govde = soup.get_text(" ", strip=True).casefold()
-    kes = govde.find("benzer ürünler")
-    if kes > 0:
-        govde = govde[:kes]
-    if any(k in govde for k in ("tükendi", "stokta yok", "gelince haber")):
-        d["metin_sinyali"] = "tukendi"
-    elif "hemen al" in govde:
-        d["metin_sinyali"] = "var"
+    # Künye
+    def sonraki(etiket):
+        for i, s in enumerate(ana):
+            if s.casefold() == etiket and i + 1 < len(ana):
+                return ana[i + 1]
+        return None
+
+    d["isbn"] = sonraki("barkod kodu") or sonraki("stok kodu")
+    esle = {"cilt bilgisi": "kapak_turu", "kağıt bilgisi": "kagit", "sayfa sayısı": "sayfa", "kitap boyutları": "boyut"}
+    for s in ana:
+        mm = re.match(r"^(cilt bilgisi|kağıt bilgisi|sayfa sayısı|kitap boyutları)\s*:\s*(.+)$", s, re.I)
+        if mm:
+            d[esle[mm.group(1).casefold()]] = mm.group(2).strip()
+    if d["sayfa"]:
+        sm = re.search(r"\d+", d["sayfa"])
+        d["sayfa"] = int(sm.group(0)) if sm else None
+
+    # Yayınevi tanıtım yazısı: "Ürün Bilgisi" etiketi ile "Cilt Bilgisi:" satırı arası
+    ilk = next((i for i, s in enumerate(ana) if re.match(r"^cilt bilgisi\s*:", s, re.I)), None)
+    if ilk is not None:
+        j, parcalar = ilk - 1, []
+        while j >= 0 and ana[j].casefold() != "ürün bilgisi" and len(parcalar) < 6:
+            parcalar.insert(0, ana[j])
+            j -= 1
+        d["aciklama"] = " ".join(parcalar).strip() or None
     return d
 
 
@@ -245,8 +305,7 @@ def tara(zorla=False):
     g = Getirici(zorla)
     try:
         # 1) Arama sayfaları
-        bulunan = {}
-        gorulen = set()
+        bulunan, gorulen = {}, set()
         for sayfa in range(1, MAX_SAYFA + 1):
             url = f"{BASE}/arama/{quote(ARAMA)}" + (f"?tp={sayfa}" if sayfa > 1 else "")
             html = g.getir(url)
@@ -262,21 +321,41 @@ def tara(zorla=False):
             time.sleep(0.4)
 
         if not bulunan:
-            raise TaramaHatasi(
-                "Sitede hiç One Piece cildi bulunamadı. Site yapısı değişmiş ya da erişim engellenmiş olabilir. "
-                "Eski stok.json korundu.")
+            raise TaramaHatasi("Sitede hiç One Piece cildi bulunamadı. Site yapısı değişmiş ya da erişim "
+                               "engellenmiş olabilir. Eski stok.json korundu.")
 
-        # 2) Aramada görünmeyen numaralar için doğrudan ürün adresini dene
-        for n in range(1, max(bulunan) + EK_DENEME + 1):
-            if n not in bulunan:
-                bulunan[n] = {"slug": f"one-piece-{n}-cilt", "no": n, "baslik": "", "fiyat": None,
-                              "liste_fiyati": None, "gorsel": None, "stok_kart": None,
-                              "yakinda": False, "deneme": True}
-
-        # 3) Ürün sayfalarından stok/kapak doğrulaması
-        def isle(kart):
+        # 2) Aramada çıkmayan numaralar: farklı adres biçimlerini dene (ör. /urun/one-piece-43),
+        #    olmazsa site içi aramayla bul.
+        def adres_bul(n):
+            for slug in (f"one-piece-{n}-cilt", f"one-piece-{n}"):
+                html = g.getir(f"{BASE}/urun/{slug}")
+                time.sleep(0.15)
+                if html is not None:
+                    d = detay_oku(html)
+                    if baslik_no(d["baslik"]) == n:
+                        return slug, html
+            html = g.getir(f"{BASE}/arama/{quote(f'one piece {n}.cilt')}")
             time.sleep(0.15)
-            html = g.getir(f"{BASE}/urun/{kart['slug']}")
+            if html:
+                for k in kartlari_bul(BeautifulSoup(html, "html.parser")):
+                    if k["no"] == n:
+                        return k["slug"], None
+            return None, None
+
+        for n in range(1, max(bulunan) + EK_DENEME + 1):
+            if n in bulunan:
+                continue
+            slug, html = adres_bul(n)
+            if slug:
+                bulunan[n] = {"slug": slug, "no": n, "baslik": "", "fiyat": None, "liste_fiyati": None,
+                              "gorsel": None, "stok_kart": None, "yakinda": False, "_html": html}
+
+        # 3) Ürün sayfalarından stok/kapak/künye
+        def isle(kart):
+            html = kart.get("_html")
+            if html is None:
+                time.sleep(0.15)
+                html = g.getir(f"{BASE}/urun/{kart['slug']}")
             return kart, html
 
         girdiler = sorted(bulunan.values(), key=lambda k: k["no"])
@@ -289,30 +368,31 @@ def tara(zorla=False):
         liste = []
         for kart, html in sonuclar:
             d = detay_oku(html) if html else None
-            if kart.get("deneme"):
-                if not d or not d["baslik"] or not CILT_RE.search(d["baslik"]):
-                    continue  # böyle bir ürün yok
-            if d and d["stok"]:
+            if d and d["ui"]:
+                stok, kaynak = d["ui"], "urun-sayfasi-dugme"
+            elif d and d["stok"]:
                 stok, kaynak = d["stok"], d["kaynak"]
             elif kart["stok_kart"]:
                 stok, kaynak = kart["stok_kart"], "liste-karti"
-            elif d and d["metin_sinyali"]:
-                stok, kaynak = d["metin_sinyali"], "urun-sayfasi-metin"
             else:
                 stok, kaynak = "bilinmiyor", "-"
             yakinda = kart["yakinda"] or stok == "yakinda"
             fiyat = (d["fiyat"] if d and d["fiyat"] else None) or kart["fiyat"]
-            liste_f = kart["liste_fiyati"]
-            if liste_f and fiyat and liste_f < fiyat:
+            liste_f = (d["liste_fiyati"] if d and d["fiyat"] else None) or kart["liste_fiyati"]
+            if liste_f and fiyat and liste_f <= fiyat:
                 liste_f = None
+            dd = d or {}
             liste.append({
                 "no": kart["no"],
-                "ad": _temiz_ad((d or {}).get("baslik") or kart["baslik"], kart["no"]),
+                "ad": _temiz_ad(dd.get("baslik") or kart["baslik"], kart["no"]),
                 "fiyat": fiyat, "liste_fiyati": liste_f,
                 "stok": stok, "stok_kaynagi": kaynak,
                 "url": f"{BASE}/urun/{kart['slug']}",
-                "gorsel": (d["gorsel"] if d and d["gorsel"] else None) or kart["gorsel"],
+                "gorsel": dd.get("gorsel") or kart["gorsel"],
                 "yakinda": 1 if yakinda else 0,
+                "isbn": dd.get("isbn"), "sayfa": dd.get("sayfa"), "boyut": dd.get("boyut"),
+                "kagit": dd.get("kagit"), "kapak_turu": dd.get("kapak_turu"),
+                "aciklama": dd.get("aciklama"),
             })
         if not liste:
             raise TaramaHatasi("Ürün sayfaları okunamadı. Eski stok.json korundu.")
@@ -321,19 +401,41 @@ def tara(zorla=False):
         g.kapat()
 
 
-# ----------------------------------------------------------------- ana program
-def main():
-    import datetime
-    import os
-    import sys
+# ------------------------------------------------------------------- geçmiş
+def gecmis_guncelle(gecmis, ciltler, simdi):
+    """Her cilt için (stok, fiyat) değiştiyse geçmişe satır ekler. Satır: [zaman, stok, fiyat, liste_fiyati]"""
+    seri = gecmis.setdefault("seri", {})
+    zaman = simdi.replace(microsecond=0).isoformat()
+    esik = (simdi - datetime.timedelta(days=GECMIS_GUN)).replace(microsecond=0).isoformat()
+    for c in ciltler:
+        h = seri.setdefault(str(c["no"]), [])
+        fiyat, liste = c["fiyat"], c["liste_fiyati"]
+        if fiyat is None and h:                       # fiyat okunamadıysa öncekini koru (gürültü olmasın)
+            fiyat, liste = h[-1][2], h[-1][3]
+        kayit = [zaman, c["stok"], fiyat, liste]
+        if not h or (h[-1][1], h[-1][2]) != (kayit[1], kayit[2]):
+            h.append(kayit)
+        while len(h) > 1 and h[1][0] < esik:          # 2 yıldan eski satırları at (bir tanesi referans kalır)
+            h.pop(0)
+    return gecmis
 
-    zorla = "--tarayici" in sys.argv
-    yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stok.json")
+
+# ----------------------------------------------------------------- ana program
+def _oku(yol, varsayilan):
     try:
         with open(yol, encoding="utf-8") as f:
-            eski = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        eski = {}
+        return varsayilan
+
+
+def main():
+    zorla = "--tarayici" in sys.argv
+    klasor = os.path.dirname(os.path.abspath(__file__))
+    yol_stok = os.path.join(klasor, "stok.json")
+    yol_gecmis = os.path.join(klasor, "gecmis.json")
+    eski = _oku(yol_stok, {})
+    gecmis = _oku(yol_gecmis, {"surum": 1, "seri": {}})
     eski_c = {c["no"]: c for c in eski.get("ciltler", [])}
 
     try:
@@ -344,23 +446,32 @@ def main():
 
     simdi = datetime.datetime.now(datetime.timezone.utc)
     bugun = simdi.date().isoformat()
+    ayrinti = ("isbn", "sayfa", "boyut", "kagit", "kapak_turu", "aciklama")
     yeni = {}
     for c in sonuc["ciltler"]:
-        c["ilk_gorulme"] = eski_c.get(c["no"], {}).get("ilk_gorulme") or bugun
+        o = eski_c.get(c["no"], {})
+        c["ilk_gorulme"] = o.get("ilk_gorulme") or bugun
+        for k in ayrinti:                              # bu taramada okunamayan künyeyi eskisinden koru
+            if c.get(k) is None and o.get(k) is not None:
+                c[k] = o[k]
         yeni[c["no"]] = c
-    for no, c in eski_c.items():  # artık sitede görünmeyenleri sil(me), "yok" olarak işaretle
+    for no, c in eski_c.items():                       # artık sitede görünmeyenleri "yok" işaretle
         if no not in yeni:
             c["stok"], c["stok_kaynagi"] = "yok", "taramada-bulunamadi"
             yeni[no] = c
+
+    gecmis_guncelle(gecmis, list(yeni.values()), simdi)
     cikti = {
         "uretildi": simdi.replace(microsecond=0).isoformat(),
-        "baslangic": eski.get("baslangic") or bugun,   # ilk tarama günü (yeni cilt tespiti için)
+        "baslangic": eski.get("baslangic") or bugun,
         "mod": sonuc["tarayici_modu"],
         "ciltler": [yeni[n] for n in sorted(yeni)],
     }
-    os.makedirs(os.path.dirname(yol), exist_ok=True)
-    with open(yol, "w", encoding="utf-8") as f:
+    with open(yol_stok, "w", encoding="utf-8") as f:
         json.dump(cikti, f, ensure_ascii=False, indent=1)
+    gecmis["surum"] = 1
+    with open(yol_gecmis, "w", encoding="utf-8") as f:
+        json.dump(gecmis, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Tamam: {len(cikti['ciltler'])} cilt yazıldı ({cikti['mod']}).")
 
 

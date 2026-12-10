@@ -80,6 +80,27 @@ padding:10px 18px;border-radius:12px;max-width:92vw;z-index:20;display:none}
 .menu{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:15;display:none;align-items:flex-end}
 .menu>div{background:var(--panel);width:100%;max-width:520px;margin:auto auto 0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .menu button,.menu a{width:100%}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.title,.cover{cursor:pointer}
+.detay{position:fixed;inset:0;z-index:12;background:var(--bg);display:none;overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top)}
+.dwrap{max-width:720px;margin:auto;padding:12px 14px calc(30px + env(safe-area-inset-bottom))}
+.dtop{position:sticky;top:0;z-index:2;background:rgba(15,18,24,.94);backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px;padding:8px 0;margin-bottom:8px}
+.dtop b{flex:1;font-size:16px}
+.dhead{display:flex;gap:12px;margin-bottom:12px}
+.dhead .cover{width:96px;flex:none;border-radius:10px;overflow:hidden;cursor:default;font-size:26px}
+.dhead .info{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1;min-height:38px;padding:6px}.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat{background:var(--panel2);border-radius:10px;padding:8px 10px}.stat b{display:block;font-size:16px}.stat span{font-size:12px;color:var(--mut)}
+svg.grf{width:100%;height:auto;display:block}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.kv span:nth-child(odd){color:var(--mut)}
+.blurb{font-size:14px;line-height:1.55}
+textarea{width:100%;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;min-height:80px;resize:vertical}
+.links{display:flex;gap:8px;flex-wrap:wrap}.links .btn{flex:1;min-width:140px;font-size:13px}
 </style>
 </head>
 <body>
@@ -114,6 +135,7 @@ padding:10px 18px;border-radius:12px;max-width:92vw;z-index:20;display:none}
   <button id="btnKapat">Kapat</button>
   <input type="file" id="dosya" accept="application/json,.json" hidden>
 </div></div>
+<div class="detay" id="detay"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -123,10 +145,10 @@ const STOK={var:['Stokta Var','ok'],tukendi:['Tükendi','bad'],yok:['Sitede Bulu
 const para=v=>v==null?'—':Number(v).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
 
 // ---------- Kalıcı veri (bu telefonda, tarayıcı hafızasında) ----------
-const K={kol:'op_koleksiyon_v1',hat:'op_hatirlatma_v1',yedek:'op_son_yedek_v1',gor:'op_gorunum'};
+const K={not:'op_notlar_v1',kol:'op_koleksiyon_v1',hat:'op_hatirlatma_v1',yedek:'op_son_yedek_v1',gor:'op_gorunum'};
 function oku(k,v){try{const x=localStorage.getItem(k);return x?JSON.parse(x):v}catch(_){return v}}
 function yaz(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){toast('Kaydedilemedi: tarayıcı hafızası dolu/kapalı.',1);return false}}
-let kol=oku(K.kol,{}), hat=oku(K.hat,{tarih:'',not:''}), D={uretildi:null,baslangic:null,mod:null,ciltler:[]};
+let G={}, N=oku(K.not,{}), kol=oku(K.kol,{}), hat=oku(K.hat,{tarih:'',not:''}), D={uretildi:null,baslangic:null,mod:null,ciltler:[]};
 let filtre='tumu',gorunum=localStorage.getItem(K.gor)||'grid',ara='';
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
@@ -136,6 +158,7 @@ async function veriYukle(){
   const r=await fetch('stok.json?_='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw new Error('stok.json okunamadı ('+r.status+')');
   D=await r.json();
+  try{const g=await fetch('gecmis.json?_='+Date.now(),{cache:'no-store'});G=g.ok?((await g.json()).seri||{}):{}}catch(_){G={}}
 }
 
 // ---------- Birleştirilmiş görünüm ----------
@@ -161,6 +184,7 @@ const FILTRELER=[
 
 function ciz(){
   const {L,son,yakinda}=birlestir();window._L=L;
+  const harc=Object.entries(N).filter(([n,x])=>kol[n]==='var'&&parseFloat(x&&x.fiyat)>0).reduce((a,[n,x])=>a+parseFloat(x.fiyat),0);
   const bende=L.filter(c=>c.durum==='var').length,yolda=L.filter(c=>c.durum==='yolda').length,tot=L.length;
   // üst bilgi + eski veri uyarısı
   let ust='Henüz tarama yapılmadı',uy='';
@@ -189,7 +213,7 @@ function ciz(){
   $('#geriSayim').innerHTML=gs;
   const yz=tot?Math.round(bende*100/tot):0;
   $('#ilerleme').innerHTML=`<div class="big">%${yz}</div><div class="progress"><div style="width:${yz}%"></div></div>
-   <div class="sub">Toplam ${tot} ciltten <b>${bende}</b> tanesi sende${yolda?` · ${yolda} yolda`:''}</div>`;
+   <div class="sub">Toplam ${tot} ciltten <b>${bende}</b> tanesi sende${yolda?` · ${yolda} yolda`:''}${harc?`<br>Girdiğiniz alış fiyatlarına göre toplam: <b>${para(harc)}</b>`:''}</div>`;
   $('#filtreler').innerHTML=FILTRELER.map(([k,ad,f])=>`<button class="chip ${k==='satinal'?'star':''} ${filtre===k?'on':''}" data-f="${k}">${ad}<b>${L.filter(f).length}</b></button>`).join('');
   $('#gGrid').style.borderColor=gorunum==='grid'?'var(--acc)':'';$('#gList').style.borderColor=gorunum==='list'?'var(--acc)':'';
   liste();
@@ -205,17 +229,107 @@ function liste(){
     const [st,sk]=STOK[c.stok]||['?','mut'];
     const fy=c.fiyat!=null?`<div class="price">${para(c.fiyat)}${c.liste_fiyati?`<s>${para(c.liste_fiyati)}</s>`:''}</div>`:'';
     const b=(d,t)=>`<button data-d="${d}" data-no="${c.no}" class="${c.durum===d?'on':''}">${t}</button>`;
-    return `<div class="card ${c.durum}"><div class="cover"><span class="no">${c.no}</span>${c.gorsel?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(c.gorsel)}" alt="" onerror="this.remove()">`:''}${c.no}</div>
-     <div class="body"><div class="title">${e(c.ad)}</div>${fy}<span class="badge ${sk}">${st}</span>
+    return `<div class="card ${c.durum}"><div class="cover" data-open="${c.no}"><span class="no">${c.no}</span>${c.gorsel?`<img loading="lazy" referrerpolicy="no-referrer" src="${e(c.gorsel)}" alt="" onerror="this.remove()">`:''}${c.no}</div>
+     <div class="body"><div class="title" data-open="${c.no}">${e(c.ad)}</div>${fy}<span class="badge ${sk}">${st}</span>
      <div class="seg">${b('var','Bende Var')}${b('yolda','Yolda')}${b('eksik','Eksik')}</div>
-     ${c.url?`<a class="btn site" target="_blank" rel="noopener" href="${e(c.url)}">Sitede Gör ↗</a>`:''}</div></div>`}).join('');
+     <div class="acts"><button class="site" data-open="${c.no}">📊 Detay</button>${c.url?`<a class="btn site" target="_blank" rel="noopener" href="${e(c.url)}">Sitede Gör ↗</a>`:''}</div></div></div>`}).join('');
 }
 
 // ---------- Olaylar ----------
 $('#filtreler').onclick=ev=>{const b=ev.target.closest('[data-f]');if(b){filtre=b.dataset.f;ciz()}};
-$('#icerik').onclick=ev=>{const b=ev.target.closest('[data-d]');if(!b)return;
-  const no=+b.dataset.no,d=b.dataset.d;if((kol[no]||'eksik')===d)return;
-  if(d==='eksik')delete kol[no];else kol[no]=d;yaz(K.kol,kol);ciz()};
+function durumDegis(no,d){if((kol[no]||'eksik')===d)return;if(d==='eksik')delete kol[no];else kol[no]=d;yaz(K.kol,kol);ciz();if(acikDetay===no)detayCiz(no,true)}
+$('#icerik').onclick=ev=>{const o=ev.target.closest('[data-open]');if(o){detayAc(+o.dataset.open);return}
+  const b=ev.target.closest('[data-d]');if(!b)return;durumDegis(+b.dataset.no,b.dataset.d)};
+
+// ---------- Cilt detayı ----------
+let acikDetay=null,aralik=180;
+const RENK={var:'#2fbf71',tukendi:'#e5534b',yok:'#555d70',bilinmiyor:'#555d70',yakinda:'#f0b429'};
+const tarih=(ms,yil)=>new Date(ms).toLocaleDateString('tr-TR',yil?{day:'numeric',month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
+function seriHazirla(no,gun){
+  const h=G[no]||[];if(!h.length)return null;
+  const bit=Date.now(),pts=h.map(r=>({t:Date.parse(r[0]),stok:r[1],fiyat:r[2],liste:r[3]}));
+  const ilk=pts[0].t,basla=Math.max(bit-gun*864e5,ilk),seg=[];
+  pts.forEach((p,i)=>{const a=Math.max(p.t,basla),b=i+1<pts.length?pts[i+1].t:Math.max(bit,p.t+1);
+    if(b>basla&&b>a)seg.push({a,b,stok:p.stok,fiyat:p.fiyat,liste:p.liste})});
+  if(!seg.length){const p=pts[pts.length-1];seg.push({a:basla,b:basla+1,stok:p.stok,fiyat:p.fiyat,liste:p.liste})}
+  return {seg,pts,basla,bit,ilk};
+}
+function grafik(S){
+  const W=320,H=120,pl=40,pr=8,pt=10,pb=6,span=Math.max(S.bit-S.basla,1);
+  const X=t=>pl+(t-S.basla)/span*(W-pl-pr);
+  const fy=S.seg.map(s=>s.fiyat).filter(v=>v!=null);
+  let mn=Math.min(...fy),mx=Math.max(...fy);if(!isFinite(mn)){mn=0;mx=1}if(mn===mx){mn-=10;mx+=10}
+  const Y=p=>pt+(mx-p)/(mx-mn)*(H-pt-pb);
+  let d='';S.seg.forEach(s=>{if(s.fiyat==null)return;const y=Y(s.fiyat);d+=(d===''?`M${X(s.a).toFixed(1)},${y.toFixed(1)}`:`V${y.toFixed(1)}`)+`H${X(s.b).toFixed(1)}`});
+  const rect=S.seg.map(s=>`<rect x="${X(s.a).toFixed(1)}" y="${H+8}" width="${Math.max(X(s.b)-X(s.a),1.5).toFixed(1)}" height="14" fill="${RENK[s.stok]||'#555d70'}"/>`).join('');
+  const yil=S.bit-S.basla>200*864e5;
+  return `<svg class="grf" viewBox="0 0 ${W} ${H+42}" role="img" aria-label="Fiyat ve stok grafiği">
+   <line x1="${pl}" x2="${W-pr}" y1="${pt}" y2="${pt}" stroke="#2a3142"/><line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#2a3142"/>
+   <text x="${pl-4}" y="${pt+3}" fill="#8b93a7" font-size="9" text-anchor="end">${Math.round(mx)} TL</text>
+   <text x="${pl-4}" y="${H-pb+3}" fill="#8b93a7" font-size="9" text-anchor="end">${Math.round(mn)} TL</text>
+   <path d="${d}" fill="none" stroke="#4f8cff" stroke-width="2.2" stroke-linejoin="round"/>${rect}
+   <text x="${pl}" y="${H+36}" fill="#8b93a7" font-size="9">${tarih(S.basla,yil)}</text>
+   <text x="${W-pr}" y="${H+36}" fill="#8b93a7" font-size="9" text-anchor="end">Bugün</text></svg>`;
+}
+function istatistik(S){
+  const top=S.bit-S.basla||1;let var_=0;S.seg.forEach(s=>{if(s.stok==='var')var_+=Math.min(s.b,S.bit)-s.a});
+  const fy=S.seg.map(s=>s.fiyat).filter(v=>v!=null);
+  let tuk=0,son=null;S.pts.forEach((p,i)=>{if(i>0&&p.stok!==S.pts[i-1].stok){son=p.t;if(p.t>=S.basla&&p.stok==='tukendi'&&S.pts[i-1].stok==='var')tuk++}});
+  let fdeg=0;S.pts.forEach((p,i)=>{if(i>0&&p.t>=S.basla&&p.fiyat!==S.pts[i-1].fiyat)fdeg++});
+  return {oran:Math.round(var_*100/top),min:fy.length?Math.min(...fy):null,max:fy.length?Math.max(...fy):null,tuk,son,fdeg};
+}
+function detayCiz(no,koru){
+  const c=(window._L||[]).find(x=>x.no===no);if(!c)return;
+  const s=(D.ciltler.find(x=>x.no===no))||{};
+  const root=$('#detay'),y=root.scrollTop;
+  const [st,sk]=STOK[c.stok]||['?','mut'];
+  const S=seriHazirla(no,aralik),I=S?istatistik(S):null;
+  const n=N[no]||{};
+  const b=(d,t)=>`<button data-d="${d}" data-no="${no}" class="${c.durum===d?'on':''}">${t}</button>`;
+  const satir=(k,v)=>v?`<span>${k}</span><span>${e(v)}</span>`:'';
+  let grafikHtml;
+  if(!S)grafikHtml='<div class="sub">Bu cilt için henüz kayıt yok. Veriler her otomatik taramada birikir.</div>';
+  else{
+    const gun=(S.bit-S.ilk)/864e5;
+    grafikHtml=grafik(S)+`<div class="leg"><span><i style="background:#2fbf71"></i>Stokta</span><span><i style="background:#e5534b"></i>Tükendi</span><span><i style="background:#555d70"></i>Sitede yok/belirsiz</span><span><i style="background:#f0b429"></i>Yakında</span><span><i style="background:#4f8cff"></i>Fiyat</span></div>
+    <div class="stats">
+     <div class="stat"><b>${para(c.fiyat)}</b><span>Şu anki fiyat</span></div>
+     <div class="stat"><b>${c.liste_fiyati&&c.fiyat?'%'+Math.round((1-c.fiyat/c.liste_fiyati)*100):'—'}</b><span>İndirim${c.liste_fiyati?' (liste '+para(c.liste_fiyati)+')':''}</span></div>
+     <div class="stat"><b>${I.min!=null?para(I.min):'—'}</b><span>Dönemin en düşük fiyatı</span></div>
+     <div class="stat"><b>${I.max!=null?para(I.max):'—'}</b><span>Dönemin en yüksek fiyatı</span></div>
+     <div class="stat"><b>%${I.oran}</b><span>Stokta bulunma oranı</span></div>
+     <div class="stat"><b>${I.tuk}</b><span>Tükenme sayısı</span></div>
+     <div class="stat"><b>${I.fdeg}</b><span>Fiyat değişikliği</span></div>
+     <div class="stat"><b>${I.son?tarih(I.son,1):'değişmedi'}</b><span>Son stok değişimi</span></div></div>
+    <div class="sub" style="margin-top:8px">Takip başlangıcı: ${tarih(S.ilk,1)} (${Math.max(1,Math.round(gun))} gün). Mağaza geçmiş verisi sunmadığı için kayıtlar ilk taramadan itibaren birikir; ${gun<aralik?'Seçili dönemin tamamı henüz dolmadı.':''}</div>`;
+  }
+  root.innerHTML=`<div class="dwrap"><div class="dtop"><button id="dKapat" aria-label="Kapat">←</button><b>${e(c.ad)}</b></div>
+   <div class="dhead"><div class="cover">${c.gorsel?`<img referrerpolicy="no-referrer" src="${e(c.gorsel)}" alt="" onerror="this.remove()">`:''}${c.no}</div>
+    <div class="info"><span class="badge ${sk}">${st}</span><div class="price" style="font-size:15px">${para(c.fiyat)}${c.liste_fiyati?`<s>${para(c.liste_fiyati)}</s>`:''}</div>
+    <div class="seg" style="margin-top:4px">${b('var','Bende Var')}${b('yolda','Yolda')}${b('eksik','Eksik')}</div></div></div>
+   <div class="sec"><h4>Stok & fiyat geçmişi</h4><div class="tabs"><button data-ar="180" class="${aralik===180?'on':''}">Son 6 ay</button><button data-ar="730" class="${aralik===730?'on':''}">Son 2 yıl</button></div>${grafikHtml}</div>
+   <div class="sec"><h4>Bu cilt hakkında</h4>${s.aciklama?`<div class="blurb">${e(s.aciklama)}</div><div class="sub">Kaynak: yayınevi/mağaza ürün açıklaması (Gerekli Şeyler).</div>`:'<div class="sub">Mağaza sayfasında tanıtım yazısı bulunamadı.</div>'}</div>
+   <div class="sec"><h4>Künye</h4><div class="kv">${satir('Barkod / ISBN',s.isbn)}${satir('Sayfa',s.sayfa)}${satir('Boyut (cm)',s.boyut)}${satir('Kağıt',s.kagit)}${satir('Kapak',s.kapak_turu)}${satir('Sitede ilk tespit',s.ilk_gorulme?new Date(s.ilk_gorulme).toLocaleDateString('tr-TR'):'')}${satir('Stok bilgisi kaynağı',c.kaynak)}</div></div>
+   <div class="sec"><h4>Notlarım</h4><div class="row" style="margin:0 0 8px"><input type="text" inputmode="decimal" id="nFiyat" placeholder="Kaça aldım? (TL)" value="${e(n.fiyat||'')}" style="flex:1"></div>
+    <textarea id="nNot" placeholder="Bu cilde not ekle (baskı, nereden aldım, durumu…)">${e(n.not||'')}</textarea>
+    <div class="sub">Notlar sadece bu telefonda saklanır; yedeğe dahildir.</div></div>
+   <div class="sec"><h4>Daha fazla oku</h4><div class="links">${c.url?`<a class="btn" target="_blank" rel="noopener" href="${e(c.url)}">Mağazada gör ↗</a>`:''}
+    <a class="btn" target="_blank" rel="noopener" href="https://en.wikipedia.org/w/index.php?search=One+Piece+volume+${no}">Wikipedia’da ara ↗</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://onepiece.fandom.com/wiki/Volume_${no}">One Piece Wiki ↗</a></div>
+    <div class="sub">Wikipedia ve One Piece Wiki İngilizce'dir ve hikâye spoiler'ı içerebilir.</div></div></div>`;
+  if(koru)root.scrollTop=y;
+}
+function detayAc(no){acikDetay=no;detayCiz(no);const r=$('#detay');r.style.display='block';r.scrollTop=0;document.body.style.overflow='hidden';history.pushState({detay:no},'')}
+function detayKapat(){if(acikDetay===null)return;acikDetay=null;$('#detay').style.display='none';document.body.style.overflow=''}
+window.addEventListener('popstate',detayKapat);
+$('#detay').onclick=ev=>{
+  if(ev.target.closest('#dKapat')){if(history.state&&history.state.detay)history.back();else detayKapat();return}
+  const a=ev.target.closest('[data-ar]');if(a){aralik=+a.dataset.ar;detayCiz(acikDetay,true);return}
+  const b=ev.target.closest('[data-d]');if(b)durumDegis(+b.dataset.no,b.dataset.d)};
+$('#detay').oninput=ev=>{if(acikDetay===null)return;
+  if(ev.target.id==='nNot'||ev.target.id==='nFiyat'){N[acikDetay]={not:$('#nNot').value.slice(0,1000),fiyat:$('#nFiyat').value.replace(',','.').trim()};
+    if(!N[acikDetay].not&&!N[acikDetay].fiyat)delete N[acikDetay];yaz(K.not,N)}};
+$('#detay').onchange=ev=>{if(ev.target.id==='nFiyat'||ev.target.id==='nNot')ciz()};
 $('#ara').oninput=ev=>{ara=ev.target.value.trim();liste()};
 $('#gGrid').onclick=()=>{gorunum='grid';localStorage.setItem(K.gor,gorunum);ciz()};
 $('#gList').onclick=()=>{gorunum='list';localStorage.setItem(K.gor,gorunum);ciz()};
@@ -230,7 +344,7 @@ $('#btnMenu').onclick=()=>{yedekBilgi();$('#menu').style.display='flex'};
 $('#btnKapat').onclick=()=>$('#menu').style.display='none';
 $('#menu').onclick=ev=>{if(ev.target.id==='menu')$('#menu').style.display='none'};
 $('#btnDisa').onclick=()=>{
-  const veri={surum:1,tarih:new Date().toISOString(),koleksiyon:kol,hatirlatma:hat};
+  const veri={surum:2,tarih:new Date().toISOString(),koleksiyon:kol,notlar:N,hatirlatma:hat};
   const blob=new Blob([JSON.stringify(veri,null,2)],{type:'application/json'});
   const ad='one-piece-koleksiyon-'+new Date().toISOString().slice(0,10)+'.json';
   const file=new File([blob],ad,{type:'application/json'});
@@ -241,6 +355,7 @@ $('#btnIce').onclick=()=>$('#dosya').click();
 $('#dosya').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());if(!j||typeof j.koleksiyon!=='object')throw new Error('Geçerli bir yedek dosyası değil.');
     let n=0;for(const [k,d] of Object.entries(j.koleksiyon)){const no=parseInt(k);if(no>=1&&['var','yolda','eksik'].includes(d)){if(d==='eksik')delete kol[no];else kol[no]=d;n++}}
+    if(j.notlar&&typeof j.notlar==='object'){for(const [k,x] of Object.entries(j.notlar)){const no=parseInt(k);if(no>=1&&x&&typeof x==='object')N[no]={not:String(x.not||'').slice(0,1000),fiyat:String(x.fiyat||'')}}yaz(K.not,N)}
     yaz(K.kol,kol);if(j.hatirlatma&&j.hatirlatma.tarih){hat={tarih:String(j.hatirlatma.tarih),not:String(j.hatirlatma.not||'')};yaz(K.hat,hat)}
     ciz();$('#menu').style.display='none';toast(n+' cilt kaydı geri yüklendi.')}
   catch(er){toast('İçe aktarılamadı: '+er.message,1)}ev.target.value=''};
