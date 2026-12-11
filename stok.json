@@ -1,5 +1,5 @@
 {
- "uretildi": "2026-12-11T10:56:07+00:00",
+ "uretildi": "2026-12-11T13:55:45+00:00",
  "baslangic": "2026-12-10",
  "mod": "dogrudan-istek",
  "ciltler": [
@@ -1118,6 +1118,24 @@
    "kapak_turu": null,
    "aciklama": "Or i jinal Dil: Japonca Seri Adı: One Piece",
    "ilk_gorulme": "2026-12-10"
+  },
+  {
+   "no": 63,
+   "ad": "One Piece 63. Cilt",
+   "fiyat": 180.0,
+   "liste_fiyati": 240.0,
+   "stok": "var",
+   "stok_kaynagi": "urun-sayfasi-dugme",
+   "url": "https://www.gerekliseyler.com.tr/urun/one-piece-63-cilt",
+   "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/844/one-piece-63-kapak.jpeg?revision=1796994921",
+   "yakinda": 0,
+   "isbn": "9786258657760",
+   "sayfa": null,
+   "boyut": null,
+   "kagit": null,
+   "kapak_turu": null,
+   "aciklama": "Or i jinal Dil: Japonca Seri Adı: One Piece",
+   "ilk_gorulme": "2026-12-11"
   },
   {
    "no": 113,
