@@ -1,5 +1,5 @@
 {
- "uretildi": "2026-12-14T02:01:08+00:00",
+ "uretildi": "2026-12-14T05:05:21+00:00",
  "baslangic": "2026-12-10",
  "mod": "gercek-tarayici",
  "ciltler": [
@@ -908,8 +908,8 @@
    "ad": "One Piece 51. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "tukendi",
-   "stok_kaynagi": "urun-sayfasi-dugme",
+   "stok": "yok",
+   "stok_kaynagi": "taramada-bulunamadi",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-51-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/752/one-piece-51-kapak.jpg?revision=1765457239",
    "yakinda": 0,
