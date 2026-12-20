@@ -1,5 +1,5 @@
 {
- "uretildi": "2026-12-20T15:55:13+00:00",
+ "uretildi": "2026-12-20T19:05:12+00:00",
  "baslangic": "2026-12-10",
  "mod": "gercek-tarayici",
  "ciltler": [
@@ -620,7 +620,7 @@
    "ad": "One Piece 35. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "var",
+   "stok": "tukendi",
    "stok_kaynagi": "urun-sayfasi-dugme",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-35-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/571/one-piece-35-kapak.jpg?revision=1785752074",
