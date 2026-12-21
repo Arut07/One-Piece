@@ -1,7 +1,7 @@
 {
- "uretildi": "2026-12-21T07:42:11+00:00",
+ "uretildi": "2026-12-21T10:11:24+00:00",
  "baslangic": "2026-12-10",
- "mod": "gercek-tarayici",
+ "mod": "dogrudan-istek",
  "ciltler": [
   {
    "no": 1,
@@ -386,7 +386,7 @@
    "ad": "One Piece 22. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "tukendi",
+   "stok": "var",
    "stok_kaynagi": "urun-sayfasi-dugme",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-22-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/066/1478.jpg?revision=1730367083",
@@ -404,7 +404,7 @@
    "ad": "One Piece 23. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "tukendi",
+   "stok": "var",
    "stok_kaynagi": "urun-sayfasi-dugme",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-23-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/453/pr_01_3453.jpg?revision=1730367090",
