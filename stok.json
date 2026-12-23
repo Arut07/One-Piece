@@ -1,5 +1,5 @@
 {
- "uretildi": "2026-12-23T10:00:07+00:00",
+ "uretildi": "2026-12-23T13:10:20+00:00",
  "baslangic": "2026-12-10",
  "mod": "dogrudan-istek",
  "ciltler": [
@@ -944,7 +944,7 @@
    "ad": "One Piece 53. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "var",
+   "stok": "tukendi",
    "stok_kaynagi": "urun-sayfasi-dugme",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-53-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/242/one-piece-53-kapak.jpg?revision=1723731746",
