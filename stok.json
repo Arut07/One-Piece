@@ -1,5 +1,5 @@
 {
- "uretildi": "2026-12-25T19:23:44+00:00",
+ "uretildi": "2026-12-25T22:10:46+00:00",
  "baslangic": "2026-12-10",
  "mod": "gercek-tarayici",
  "ciltler": [
@@ -26,8 +26,8 @@
    "ad": "One Piece 2. Cilt",
    "fiyat": 180.0,
    "liste_fiyati": 240.0,
-   "stok": "var",
-   "stok_kaynagi": "urun-sayfasi-dugme",
+   "stok": "yok",
+   "stok_kaynagi": "taramada-bulunamadi",
    "url": "https://www.gerekliseyler.com.tr/urun/one-piece-2-cilt",
    "gorsel": "https://www.gerekliseyler.com.tr/shop/cd/03/myassets/products/687/pr_01_687.jpg?revision=1732088943",
    "yakinda": 0,
